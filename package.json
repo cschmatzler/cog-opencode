@@ -16,7 +16,7 @@
   ],
   "license": "MIT",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && bun build src/index.ts --outfile dist/bundle.js --target bun --format esm",
     "dev": "tsc --watch",
     "test": "bun test",
     "prepublishOnly": "bun run build"
