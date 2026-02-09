@@ -11,13 +11,24 @@ import {
   isCogVerifyAfterLearnTool,
   isCodeExplorationTool,
 } from "../classify.js";
-import {
-  RECALL_SOFT_HINT,
-  QUERY_REFORMULATION_HINT,
-  CHECKPOINT_REMINDER,
-  LEARN_VERIFY_ANTI_PATTERN_HINT,
-  STALENESS_REMINDER,
-} from "../messages.js";
+const RECALL_SOFT_HINT = `[cog-opencode] Tip: Consider calling cog_recall before exploring code to search your memory for relevant concepts. This can help you find existing patterns and avoid redundant analysis.`;
+
+const QUERY_REFORMULATION_HINT = `[cog-opencode] No results found. Try reformulating your query:
+- Use definition-style keywords instead of questions (e.g., "JWT refresh token expiration session lifecycle" instead of "how do I handle token refresh?")
+- Try broader terms or synonyms
+- Include concrete examples: "auth timeout" → "JWT refresh token expiration session lifecycle"
+- Break complex topics into smaller concepts`;
+
+const CHECKPOINT_REMINDER = `[cog-opencode] Checkpoint: Record your insights using cog_learn. Capture:
+- Root causes you discovered
+- Surprising discoveries or patterns
+- Architectural decisions made
+- Solutions that worked well
+Use chain_to for sequential dependencies, associations for hub-and-spoke relationships.`;
+
+const LEARN_VERIFY_ANTI_PATTERN_HINT = `[cog-opencode] Unnecessary verification: You just called cog_learn — there is no need to verify it with cog_recall, cog_connections, or cog_trace. Trust the response confirmation. Verification wastes turns and adds no value.`;
+
+const STALENESS_REMINDER = `[cog-opencode] Maintenance reminder: Run cog_stale to check for synapses that may have become outdated. For each stale synapse: verify if still accurate (cog_verify) or remove if obsolete (cog_unlink).`;
 
 /**
  * Hook function signature for tool.execute.after

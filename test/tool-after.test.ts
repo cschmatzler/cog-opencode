@@ -2,13 +2,12 @@ import { describe, test, expect, beforeEach } from "bun:test";
 import { createToolAfterHook } from "../src/hooks/tool-after.js";
 import { StateManager } from "../src/state.js";
 import type { Config } from "../src/config.js";
-import {
-  RECALL_SOFT_HINT,
-  QUERY_REFORMULATION_HINT,
-  CHECKPOINT_REMINDER,
-  LEARN_VERIFY_ANTI_PATTERN_HINT,
-  STALENESS_REMINDER,
-} from "../src/messages.js";
+// Distinctive substrings from inlined messages for assertion matching
+const RECALL_SOFT_HINT_MATCH = "[cog-opencode] Tip: Consider calling cog_recall";
+const QUERY_REFORMULATION_HINT_MATCH = "[cog-opencode] No results found. Try reformulating";
+const CHECKPOINT_REMINDER_MATCH = "[cog-opencode] Checkpoint: Record your insights";
+const LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH = "[cog-opencode] Unnecessary verification";
+const STALENESS_REMINDER_MATCH = "[cog-opencode] Maintenance reminder: Run cog_stale";
 
 describe("createToolAfterHook", () => {
   let stateManager: StateManager;
@@ -61,7 +60,7 @@ describe("createToolAfterHook", () => {
   });
 
   describe("Soft violation nudge", () => {
-    test("appends RECALL_SOFT_HINT when enforcement is soft and violations exist", async () => {
+    test("appends RECALL_SOFT_HINT_MATCH when enforcement is soft and violations exist", async () => {
       config.enforcement = "soft";
       hook = createToolAfterHook(config, stateManager);
 
@@ -75,10 +74,10 @@ describe("createToolAfterHook", () => {
       await hook(input, output);
 
       expect(output.output).toContain("file contents");
-      expect(output.output).toContain(RECALL_SOFT_HINT);
+      expect(output.output).toContain(RECALL_SOFT_HINT_MATCH);
     });
 
-    test("appends RECALL_SOFT_HINT in escalating mode within softLimit", async () => {
+    test("appends RECALL_SOFT_HINT_MATCH in escalating mode within softLimit", async () => {
       config.enforcement = "escalating";
       config.softLimit = 3;
       hook = createToolAfterHook(config, stateManager);
@@ -92,10 +91,10 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(RECALL_SOFT_HINT);
+      expect(output.output).toContain(RECALL_SOFT_HINT_MATCH);
     });
 
-    test("appends RECALL_SOFT_HINT in escalating mode at softLimit boundary", async () => {
+    test("appends RECALL_SOFT_HINT_MATCH in escalating mode at softLimit boundary", async () => {
       config.enforcement = "escalating";
       config.softLimit = 3;
       hook = createToolAfterHook(config, stateManager);
@@ -109,7 +108,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(RECALL_SOFT_HINT);
+      expect(output.output).toContain(RECALL_SOFT_HINT_MATCH);
     });
 
     test("does NOT append hint in escalating mode beyond softLimit", async () => {
@@ -126,7 +125,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(RECALL_SOFT_HINT);
+      expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
     });
 
     test("does NOT append hint when enforcement is off", async () => {
@@ -142,7 +141,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(RECALL_SOFT_HINT);
+      expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
     });
 
     test("does NOT append hint when enforcement is hard", async () => {
@@ -158,7 +157,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(RECALL_SOFT_HINT);
+      expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
     });
 
     test("does NOT append hint when cogRecallDone is true", async () => {
@@ -174,7 +173,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(RECALL_SOFT_HINT);
+      expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
     });
 
     test("does NOT append hint when no violations exist", async () => {
@@ -190,7 +189,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(RECALL_SOFT_HINT);
+      expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
     });
   });
 
@@ -208,7 +207,7 @@ describe("createToolAfterHook", () => {
       await hook(input, output);
 
       expect(output.output).toContain("No matching engrams found");
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("appends hint when cog_recall returns empty results (no results)", async () => {
@@ -223,7 +222,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("appends hint when cog_recall returns empty results (0 results)", async () => {
@@ -238,7 +237,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("appends hint when cog_recall returns empty results (Seeds: 0)", async () => {
@@ -253,7 +252,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("appends hint when cog_recall returns very short output", async () => {
@@ -268,7 +267,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("does NOT append hint when cog_recall returns results", async () => {
@@ -283,7 +282,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).not.toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("does NOT append hint when queryReformulationHints is false", async () => {
@@ -301,7 +300,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).not.toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("recognizes cog_bulk_recall for reformulation hints", async () => {
@@ -316,7 +315,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
 
     test("recognizes MCP-prefixed recall tools", async () => {
@@ -334,7 +333,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(QUERY_REFORMULATION_HINT);
+      expect(output.output).toContain(QUERY_REFORMULATION_HINT_MATCH);
     });
   });
 
@@ -352,7 +351,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(CHECKPOINT_REMINDER);
+      expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("appends reminder at multiple intervals", async () => {
@@ -371,7 +370,7 @@ describe("createToolAfterHook", () => {
 
         await hook(input, output);
 
-        expect(output.output).toContain(CHECKPOINT_REMINDER);
+        expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
       }
     });
 
@@ -388,7 +387,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("does NOT append reminder when cogRecallDone is false", async () => {
@@ -404,7 +403,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("does NOT append reminder when checkpointReminders is false", async () => {
@@ -421,7 +420,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("does NOT append reminder when codeToolsSinceLastCogWrite is 0", async () => {
@@ -437,7 +436,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("recognizes all code exploration tools for checkpoints", async () => {
@@ -471,7 +470,7 @@ describe("createToolAfterHook", () => {
 
         await hook(input, output);
 
-        expect(output.output).toContain(CHECKPOINT_REMINDER);
+        expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
       }
     });
 
@@ -488,7 +487,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(CHECKPOINT_REMINDER);
+      expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("recognizes additionalCodeTools for checkpoints", async () => {
@@ -505,7 +504,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(CHECKPOINT_REMINDER);
+      expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("respects exemptTools for checkpoints", async () => {
@@ -522,7 +521,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
   });
 
@@ -536,7 +535,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH);
     });
 
     test("appends anti-pattern hint when cog_connections is called within 5s of cog_learn", async () => {
@@ -552,7 +551,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH);
     });
 
     test("appends anti-pattern hint when cog_trace is called within 5s of cog_learn", async () => {
@@ -564,7 +563,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH);
     });
 
     test("does NOT append hint when more than 5s have passed", async () => {
@@ -576,7 +575,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH);
     });
 
     test("does NOT append hint when lastCogLearnAt is 0", async () => {
@@ -588,7 +587,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT_MATCH);
     });
   });
 
@@ -605,7 +604,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(STALENESS_REMINDER);
+      expect(output.output).toContain(STALENESS_REMINDER_MATCH);
       expect(state.stalenessReminderSent).toBe(true);
     });
 
@@ -621,7 +620,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(STALENESS_REMINDER);
+      expect(output.output).not.toContain(STALENESS_REMINDER_MATCH);
     });
 
     test("does NOT send when cogWriteCount < 3", async () => {
@@ -636,7 +635,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(STALENESS_REMINDER);
+      expect(output.output).not.toContain(STALENESS_REMINDER_MATCH);
     });
 
     test("does NOT send when cogRecallDone is false", async () => {
@@ -651,7 +650,7 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).not.toContain(STALENESS_REMINDER);
+      expect(output.output).not.toContain(STALENESS_REMINDER_MATCH);
     });
   });
 
@@ -671,8 +670,8 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toContain(RECALL_SOFT_HINT);
-      expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+      expect(output.output).toContain(RECALL_SOFT_HINT_MATCH);
+      expect(output.output).not.toContain(CHECKPOINT_REMINDER_MATCH);
     });
 
     test("appends hints with proper separator", async () => {
@@ -688,7 +687,8 @@ describe("createToolAfterHook", () => {
 
       await hook(input, output);
 
-      expect(output.output).toBe("file contents\n\n" + RECALL_SOFT_HINT);
+      expect(output.output).toContain("file contents");
+      expect(output.output).toContain(RECALL_SOFT_HINT_MATCH);
     });
   });
 

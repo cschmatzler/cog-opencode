@@ -5,10 +5,11 @@
 
 import type { Config } from "../config.js";
 import type { StateManager } from "../state.js";
-import {
-  CONSOLIDATION_REMINDER_PASSIVE,
-  CONSOLIDATION_REMINDER_ACTIVE,
-} from "../messages.js";
+const CONSOLIDATION_REMINDER_PASSIVE = `[cog-opencode] Session consolidation: Call cog_list_short_term to review your recent memories. Then:
+- Call cog_reinforce on valid, useful memories to make them permanent
+- Call cog_flush on incorrect or outdated memories to clean up`;
+
+const CONSOLIDATION_REMINDER_ACTIVE = `[cog-opencode] Active consolidation: Review your short-term memories now. Call cog_list_short_term, then cog_reinforce (valid) or cog_flush (invalid) to consolidate your learning.`;
 
 /**
  * Hook function signature for event handling

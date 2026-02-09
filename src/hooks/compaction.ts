@@ -5,7 +5,30 @@
 
 import { Config } from "../config.js";
 import { StateManager } from "../state.js";
-import { COMPACTION_CONTEXT } from "../messages.js";
+function COMPACTION_CONTEXT(state: {
+  cogRecallDone: boolean;
+  cogToolCalls: Array<{ tool: string }>;
+  cogWriteCount: number;
+  consolidationChecked: boolean;
+  consolidationActioned: boolean;
+}): string {
+  const recallStatus = state.cogRecallDone ? "yes" : "no";
+  const toolsUsed = state.cogToolCalls.map((c) => c.tool).join(", ") || "none";
+  const memoriesCreated = state.cogWriteCount > 0 ? `yes (${state.cogWriteCount})` : "no";
+  const consolidationStatus = state.consolidationActioned
+    ? "yes (memories reinforced/flushed)"
+    : state.consolidationChecked
+      ? "checked but not actioned"
+      : "not checked";
+
+  return `[cog-opencode] Session compaction context:
+- cog_recall called: ${recallStatus}
+- Cog tools used: ${toolsUsed}
+- Memories created: ${memoriesCreated}
+- Consolidation status: ${consolidationStatus}
+
+After compaction, call cog_recall again to re-establish memory context for continued work.`;
+}
 
 /**
  * Hook function type for compaction context transformation

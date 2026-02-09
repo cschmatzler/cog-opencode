@@ -8,13 +8,11 @@ import { mkdtempSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
 import CogPlugin from "../src/index.js";
-import {
-  RECALL_SOFT_HINT,
-  RECALL_BLOCK_REASON,
-  CHECKPOINT_REMINDER,
-  CONSOLIDATION_REMINDER_PASSIVE,
-  SYSTEM_PROMPT,
-} from "../src/messages.js";
+// Distinctive substrings from inlined messages for assertion matching
+const RECALL_SOFT_HINT_MATCH = "[cog-opencode] Tip: Consider calling cog_recall";
+const CHECKPOINT_REMINDER_MATCH = "[cog-opencode] Checkpoint: Record your insights";
+const CONSOLIDATION_REMINDER_PASSIVE_MATCH = "[cog-opencode] Session consolidation: Call cog_list_short_term";
+const SYSTEM_PROMPT_MATCH = "# Cog Memory System";
 
 describe("Integration: Complete plugin lifecycle", () => {
   test("Complete lifecycle simulation with escalating enforcement", async () => {
@@ -65,13 +63,13 @@ describe("Integration: Complete plugin lifecycle", () => {
       )
     ).resolves.toBeUndefined();
 
-    // Step 4: Simulate tool.execute.after with read tool - should have RECALL_SOFT_HINT appended
+    // Step 4: Simulate tool.execute.after with read tool - should have RECALL_SOFT_HINT_MATCH appended
     const output1 = { title: "Read", output: "File contents here", metadata: {} };
     await afterHook(
       { tool: "read", sessionID: "test-session-1", callID: "call-1" },
       output1
     );
-    expect(output1.output).toContain(RECALL_SOFT_HINT);
+    expect(output1.output).toContain(RECALL_SOFT_HINT_MATCH);
 
     // Step 5: Simulate tool.execute.before with cog_cog_recall (Cog tool always allowed)
     await expect(
@@ -91,7 +89,7 @@ describe("Integration: Complete plugin lifecycle", () => {
       { tool: "cog_cog_recall", sessionID: "test-session-1", callID: "call-2" },
       output2
     );
-    expect(output2.output).not.toContain(RECALL_SOFT_HINT);
+    expect(output2.output).not.toContain(RECALL_SOFT_HINT_MATCH);
 
     // Step 7: Simulate tool.execute.before with read - should NOT throw (recall done now)
     await expect(
@@ -125,7 +123,7 @@ describe("Integration: Complete plugin lifecycle", () => {
 
       // Check for checkpoint reminder at interval 15
       if (i === 14) {
-        expect(output.output).toContain(CHECKPOINT_REMINDER);
+        expect(output.output).toContain(CHECKPOINT_REMINDER_MATCH);
       }
     }
 
@@ -141,7 +139,7 @@ describe("Integration: Complete plugin lifecycle", () => {
     expect(promptCalls.length).toBe(1);
     expect(promptCalls[0].path.id).toBe("test-session-1");
     expect(promptCalls[0].body.noReply).toBe(true);
-    expect(promptCalls[0].body.parts[0].text).toContain(CONSOLIDATION_REMINDER_PASSIVE);
+    expect(promptCalls[0].body.parts[0].text).toContain(CONSOLIDATION_REMINDER_PASSIVE_MATCH);
   });
 
   test("Hard block in escalating mode after softLimit violations", async () => {
@@ -229,7 +227,7 @@ describe("Integration: Complete plugin lifecycle", () => {
       { tool: "read", sessionID: "test-session-3", callID: "call-1" },
       output
     );
-    expect(output.output).not.toContain(RECALL_SOFT_HINT);
+    expect(output.output).not.toContain(RECALL_SOFT_HINT_MATCH);
   });
 
   test("customTools=false - no tool key in hooks", async () => {
@@ -300,7 +298,7 @@ describe("Integration: Complete plugin lifecycle", () => {
     expect(output.system.length).toBe(2);
     expect(output.system[0]).toBe("existing prompt");
     expect(output.system[1]).toContain("Cog");
-    expect(output.system[1]).toContain(SYSTEM_PROMPT);
+    expect(output.system[1]).toContain(SYSTEM_PROMPT_MATCH);
   });
 
   test("Compaction context injection", async () => {

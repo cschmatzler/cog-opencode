@@ -17,7 +17,9 @@ import {
   isCodeExplorationTool,
   matchesCogTool,
 } from "../classify.js";
-import { RECALL_BLOCK_REASON } from "../messages.js";
+function RECALL_BLOCK_REASON(violationCount: number, toolName: string): string {
+  return `[cog-opencode] Hard block: Tool '${toolName}' blocked after ${violationCount} violation(s). You must call cog_recall first to search your memory before exploring code. This helps you leverage existing knowledge and avoid redundant work.`;
+}
 
 /**
  * Hook function signature for tool.execute.before

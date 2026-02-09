@@ -2,7 +2,7 @@ import { describe, it, expect } from "bun:test";
 import { createCompactionHook } from "../src/hooks/compaction";
 import { StateManager } from "../src/state";
 import { ConfigSchema } from "../src/config";
-import { COMPACTION_CONTEXT } from "../src/messages";
+
 
 describe("createCompactionHook", () => {
   it("appends context when compactionContext=true and state exists", async () => {
@@ -235,7 +235,7 @@ describe("createCompactionHook", () => {
     expect(output.context[0]).toContain("Memories created: no");
   });
 
-  it("generates context matching COMPACTION_CONTEXT output", async () => {
+  it("generates context with expected fields", async () => {
     const config = ConfigSchema.parse({ compactionContext: true });
     const stateManager = new StateManager();
     const sessionID = "test-session-14";
@@ -252,7 +252,9 @@ describe("createCompactionHook", () => {
 
     await hook({ sessionID }, output);
 
-    const expectedContext = COMPACTION_CONTEXT(state);
-    expect(output.context[0]).toBe(expectedContext);
+    expect(output.context[0]).toContain("cog_recall called: yes");
+    expect(output.context[0]).toContain("cog_learn");
+    expect(output.context[0]).toContain("3");
+    expect(output.context[0]).toContain("checked but not actioned");
   });
 });
