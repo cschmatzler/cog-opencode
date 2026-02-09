@@ -8,12 +8,15 @@ import type { StateManager } from "../state.js";
 import type { ClassifyConfig } from "../classify.js";
 import {
   isCogRecallTool,
+  isCogVerifyAfterLearnTool,
   isCodeExplorationTool,
 } from "../classify.js";
 import {
   RECALL_SOFT_HINT,
   QUERY_REFORMULATION_HINT,
   CHECKPOINT_REMINDER,
+  LEARN_VERIFY_ANTI_PATTERN_HINT,
+  STALENESS_REMINDER,
 } from "../messages.js";
 
 /**
@@ -97,6 +100,29 @@ export function createToolAfterHook(
       state.codeToolsSinceLastCogWrite % config.checkpointInterval === 0
     ) {
       output.output += "\n\n" + CHECKPOINT_REMINDER;
+    }
+
+    // 4. Learn-then-verify anti-pattern detection
+    // If a verify-style tool (recall/connections/trace) is called within 5s of cog_learn, nudge
+    if (
+      isCogVerifyAfterLearnTool(input.tool, classifyCfg) &&
+      state.lastCogLearnAt > 0 &&
+      Date.now() - state.lastCogLearnAt < 5000
+    ) {
+      output.output += "\n\n" + LEARN_VERIFY_ANTI_PATTERN_HINT;
+    }
+
+    // 5. Staleness reminder (once per session, after significant Cog usage)
+    if (
+      !state.stalenessReminderSent &&
+      state.cogWriteCount >= 3 &&
+      state.cogRecallDone &&
+      isCodeExplorationTool(input.tool, classifyCfg) &&
+      state.codeToolsSinceLastCogWrite > 0 &&
+      state.codeToolsSinceLastCogWrite % (config.checkpointInterval * 3) === 0
+    ) {
+      output.output += "\n\n" + STALENESS_REMINDER;
+      state.stalenessReminderSent = true;
     }
   };
 }

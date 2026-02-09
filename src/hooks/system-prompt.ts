@@ -3,8 +3,8 @@
  * Appends Cog workflow rules to the system prompt when enabled
  */
 
-import { Config } from "../config";
-import { SYSTEM_PROMPT } from "../messages";
+import { Config } from "../config.js";
+import { SYSTEM_PROMPT } from "../messages.js";
 
 /**
  * Hook function type for system prompt transformation

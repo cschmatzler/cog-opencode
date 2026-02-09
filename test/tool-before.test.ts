@@ -85,6 +85,34 @@ describe("createToolBeforeHook", () => {
       expect(state.cogToolCalls).toHaveLength(1);
     });
 
+    test("cog_learn updates lastCogLearnAt", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      const before = Date.now();
+
+      const input = { tool: "cog_learn", sessionID: "test-session", callID: "call-1" };
+      const output = { args: { term: "test", definition: "test def" } };
+
+      await hook(input, output);
+
+      const after = Date.now();
+      expect(state.lastCogLearnAt).toBeGreaterThanOrEqual(before);
+      expect(state.lastCogLearnAt).toBeLessThanOrEqual(after);
+    });
+
+    test("cog_bulk_learn updates lastCogLearnAt", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      const before = Date.now();
+
+      const input = { tool: "cog_bulk_learn", sessionID: "test-session", callID: "call-1" };
+      const output = { args: { items: [{ term: "test", definition: "test def" }] } };
+
+      await hook(input, output);
+
+      const after = Date.now();
+      expect(state.lastCogLearnAt).toBeGreaterThanOrEqual(before);
+      expect(state.lastCogLearnAt).toBeLessThanOrEqual(after);
+    });
+
     test("recognizes all write tools", async () => {
       const writeTools = [
         "cog_learn",

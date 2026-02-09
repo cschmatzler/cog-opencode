@@ -6,6 +6,8 @@ import {
   RECALL_SOFT_HINT,
   QUERY_REFORMULATION_HINT,
   CHECKPOINT_REMINDER,
+  LEARN_VERIFY_ANTI_PATTERN_HINT,
+  STALENESS_REMINDER,
 } from "../src/messages.js";
 
 describe("createToolAfterHook", () => {
@@ -521,6 +523,135 @@ describe("createToolAfterHook", () => {
       await hook(input, output);
 
       expect(output.output).not.toContain(CHECKPOINT_REMINDER);
+    });
+  });
+
+  describe("Learn-then-verify anti-pattern", () => {
+    test("appends anti-pattern hint when cog_recall is called within 5s of cog_learn", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.lastCogLearnAt = Date.now();
+
+      const input = { tool: "cog_recall", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Recall", output: "recall output", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+    });
+
+    test("appends anti-pattern hint when cog_connections is called within 5s of cog_learn", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.lastCogLearnAt = Date.now();
+
+      const input = {
+        tool: "cog_connections",
+        sessionID: "test-session",
+        callID: "call-1",
+      };
+      const output = { title: "Connections", output: "connections output", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+    });
+
+    test("appends anti-pattern hint when cog_trace is called within 5s of cog_learn", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.lastCogLearnAt = Date.now();
+
+      const input = { tool: "cog_trace", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Trace", output: "trace output", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+    });
+
+    test("does NOT append hint when more than 5s have passed", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.lastCogLearnAt = Date.now() - 6000;
+
+      const input = { tool: "cog_recall", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Recall", output: "recall output", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+    });
+
+    test("does NOT append hint when lastCogLearnAt is 0", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.lastCogLearnAt = 0;
+
+      const input = { tool: "cog_recall", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Recall", output: "recall output", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).not.toContain(LEARN_VERIFY_ANTI_PATTERN_HINT);
+    });
+  });
+
+  describe("Staleness reminder", () => {
+    test("appends staleness reminder at correct interval (checkpointInterval * 3)", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.cogRecallDone = true;
+      state.cogWriteCount = 3;
+      state.codeToolsSinceLastCogWrite = 45;
+      state.stalenessReminderSent = false;
+
+      const input = { tool: "read", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Read", output: "file contents", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).toContain(STALENESS_REMINDER);
+      expect(state.stalenessReminderSent).toBe(true);
+    });
+
+    test("does NOT send staleness reminder twice", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.cogRecallDone = true;
+      state.cogWriteCount = 3;
+      state.codeToolsSinceLastCogWrite = 45;
+      state.stalenessReminderSent = true;
+
+      const input = { tool: "read", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Read", output: "file contents", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).not.toContain(STALENESS_REMINDER);
+    });
+
+    test("does NOT send when cogWriteCount < 3", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.cogRecallDone = true;
+      state.cogWriteCount = 2;
+      state.codeToolsSinceLastCogWrite = 45;
+      state.stalenessReminderSent = false;
+
+      const input = { tool: "read", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Read", output: "file contents", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).not.toContain(STALENESS_REMINDER);
+    });
+
+    test("does NOT send when cogRecallDone is false", async () => {
+      const state = stateManager.getOrCreate("test-session");
+      state.cogRecallDone = false;
+      state.cogWriteCount = 3;
+      state.codeToolsSinceLastCogWrite = 45;
+      state.stalenessReminderSent = false;
+
+      const input = { tool: "read", sessionID: "test-session", callID: "call-1" };
+      const output = { title: "Read", output: "file contents", metadata: {} };
+
+      await hook(input, output);
+
+      expect(output.output).not.toContain(STALENESS_REMINDER);
     });
   });
 

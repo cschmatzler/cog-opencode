@@ -13,6 +13,7 @@ import {
   isCogRecallTool,
   isCogWriteTool,
   isCogConsolidationTool,
+  isCogLearnTool,
   isCodeExplorationTool,
   matchesCogTool,
 } from "../classify.js";
@@ -63,6 +64,11 @@ export function createToolBeforeHook(
       if (isCogWriteTool(input.tool, classifyCfg)) {
         state.cogWriteCount++;
         state.codeToolsSinceLastCogWrite = 0;
+      }
+
+      // Track learn tools for anti-pattern detection
+      if (isCogLearnTool(input.tool, classifyCfg)) {
+        state.lastCogLearnAt = Date.now();
       }
 
       // Track consolidation tools

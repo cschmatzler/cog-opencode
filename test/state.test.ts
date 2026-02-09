@@ -22,6 +22,8 @@ describe("StateManager", () => {
       expect(state.cogToolCalls).toEqual([]);
       expect(state.lastInjectionAt).toBe(0);
       expect(state.lastToolCallAt).toBe(0);
+      expect(state.lastCogLearnAt).toBe(0);
+      expect(state.stalenessReminderSent).toBe(false);
       expect(state.createdAt).toBeGreaterThan(0);
     });
 

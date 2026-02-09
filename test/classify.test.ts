@@ -4,6 +4,7 @@ import {
   COG_RECALL_TOOLS,
   COG_WRITE_TOOLS,
   COG_CONSOLIDATION_TOOLS,
+  COG_VERIFY_AFTER_LEARN_TOOLS,
   CODE_EXPLORATION_TOOLS,
   ClassifyConfig,
   matchesCogTool,
@@ -11,6 +12,8 @@ import {
   isCogRecallTool,
   isCogWriteTool,
   isCogConsolidationTool,
+  isCogVerifyAfterLearnTool,
+  isCogLearnTool,
   isCodeExplorationTool,
 } from "../src/classify";
 
@@ -43,6 +46,7 @@ describe("Tool Classification", () => {
       expect(COG_TOOLS).toContain("cog_connectivity");
       expect(COG_TOOLS).toContain("cog_list_terms");
       expect(COG_TOOLS).toContain("cog_stats");
+      expect(COG_TOOLS).toContain("cog_bootstrap");
     });
 
     it("COG_RECALL_TOOLS contains recall-specific tools", () => {
@@ -63,6 +67,15 @@ describe("Tool Classification", () => {
 
     it("COG_CONSOLIDATION_TOOLS contains consolidation tools", () => {
       expect(COG_CONSOLIDATION_TOOLS).toEqual(["cog_list_short_term"]);
+    });
+
+    it("COG_VERIFY_AFTER_LEARN_TOOLS contains anti-pattern verify tools", () => {
+      expect(COG_VERIFY_AFTER_LEARN_TOOLS).toEqual([
+        "cog_recall",
+        "cog_bulk_recall",
+        "cog_connections",
+        "cog_trace",
+      ]);
     });
 
     it("CODE_EXPLORATION_TOOLS contains code tools", () => {
@@ -239,6 +252,38 @@ describe("Tool Classification", () => {
     });
   });
 
+  describe("isCogVerifyAfterLearnTool", () => {
+    it("recognizes verify-after-learn tools", () => {
+      expect(isCogVerifyAfterLearnTool("cog_recall", defaultConfig)).toBe(true);
+      expect(isCogVerifyAfterLearnTool("cog_bulk_recall", defaultConfig)).toBe(
+        true
+      );
+      expect(isCogVerifyAfterLearnTool("cog_connections", defaultConfig)).toBe(
+        true
+      );
+      expect(isCogVerifyAfterLearnTool("cog_trace", defaultConfig)).toBe(true);
+    });
+
+    it("rejects non-verify tools", () => {
+      expect(isCogVerifyAfterLearnTool("cog_learn", defaultConfig)).toBe(false);
+      expect(isCogVerifyAfterLearnTool("cog_verify", defaultConfig)).toBe(false);
+      expect(isCogVerifyAfterLearnTool("read", defaultConfig)).toBe(false);
+    });
+  });
+
+  describe("isCogLearnTool", () => {
+    it("recognizes cog learn tools", () => {
+      expect(isCogLearnTool("cog_learn", defaultConfig)).toBe(true);
+      expect(isCogLearnTool("cog_bulk_learn", defaultConfig)).toBe(true);
+    });
+
+    it("rejects non-learn tools", () => {
+      expect(isCogLearnTool("cog_recall", defaultConfig)).toBe(false);
+      expect(isCogLearnTool("cog_associate", defaultConfig)).toBe(false);
+      expect(isCogLearnTool("read", defaultConfig)).toBe(false);
+    });
+  });
+
   describe("isCodeExplorationTool", () => {
     it("recognizes code exploration tools", () => {
       expect(isCodeExplorationTool("read", defaultConfig)).toBe(true);
@@ -283,10 +328,10 @@ describe("Tool Classification", () => {
       const exemptConfig: ClassifyConfig = {
         mcpPrefix: null,
         additionalCodeTools: [],
-        exemptTools: ["read", "bash"],
+        exemptTools: ["read"],
       };
       expect(isCodeExplorationTool("read", exemptConfig)).toBe(false);
-      expect(isCodeExplorationTool("bash", exemptConfig)).toBe(false);
+      expect(isCodeExplorationTool("mcp_read", exemptConfig)).toBe(false);
       expect(isCodeExplorationTool("grep", exemptConfig)).toBe(true);
     });
 
@@ -346,6 +391,12 @@ describe("Tool Classification", () => {
       const cogSet = new Set(COG_TOOLS);
       const overlap = [...codeSet].filter((tool) => cogSet.has(tool));
       expect(overlap.length).toBe(0);
+
+      const verifyAfterLearnSet = new Set(COG_VERIFY_AFTER_LEARN_TOOLS);
+      const verifyOverlap = [...codeSet].filter((tool) =>
+        verifyAfterLearnSet.has(tool)
+      );
+      expect(verifyOverlap.length).toBe(0);
     });
   });
 });

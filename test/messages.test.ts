@@ -4,6 +4,8 @@ import {
   RECALL_SOFT_HINT,
   QUERY_REFORMULATION_HINT,
   CHECKPOINT_REMINDER,
+  LEARN_VERIFY_ANTI_PATTERN_HINT,
+  STALENESS_REMINDER,
   CONSOLIDATION_REMINDER_PASSIVE,
   CONSOLIDATION_REMINDER_ACTIVE,
   SYSTEM_PROMPT,
@@ -67,6 +69,30 @@ describe("messages", () => {
     });
   });
 
+  describe("LEARN_VERIFY_ANTI_PATTERN_HINT", () => {
+    it("is a non-empty string", () => {
+      expect(LEARN_VERIFY_ANTI_PATTERN_HINT.length).toBeGreaterThan(0);
+    });
+
+    it("contains prefix", () => {
+      expect(LEARN_VERIFY_ANTI_PATTERN_HINT).toContain("[cog-opencode]");
+    });
+  });
+
+  describe("STALENESS_REMINDER", () => {
+    it("is a non-empty string", () => {
+      expect(STALENESS_REMINDER.length).toBeGreaterThan(0);
+    });
+
+    it("contains cog_stale reference", () => {
+      expect(STALENESS_REMINDER).toContain("cog_stale");
+    });
+
+    it("contains prefix", () => {
+      expect(STALENESS_REMINDER).toContain("[cog-opencode]");
+    });
+  });
+
   describe("CONSOLIDATION_REMINDER_PASSIVE", () => {
     it("is a non-empty string", () => {
       expect(CONSOLIDATION_REMINDER_PASSIVE.length).toBeGreaterThan(0);
@@ -108,15 +134,13 @@ describe("messages", () => {
       expect(SYSTEM_PROMPT.toLowerCase()).toContain("consolidat");
     });
 
-    it("contains cog_status reference", () => {
-      expect(SYSTEM_PROMPT).toContain("cog_status");
-    });
-
-    it("includes core rules", () => {
-      expect(SYSTEM_PROMPT).toContain("Rule 1");
-      expect(SYSTEM_PROMPT).toContain("Rule 2");
-      expect(SYSTEM_PROMPT).toContain("Rule 3");
-      expect(SYSTEM_PROMPT).toContain("Rule 4");
+    it("contains enriched guidance sections", () => {
+      expect(SYSTEM_PROMPT).toContain("chain_to");
+      expect(SYSTEM_PROMPT).toContain("associations");
+      expect(SYSTEM_PROMPT).toContain("Visual Indicators");
+      expect(SYSTEM_PROMPT).toContain("Query Reformulation");
+      expect(SYSTEM_PROMPT).toContain("Hub Node Pattern");
+      expect(SYSTEM_PROMPT).toContain("Never Store");
     });
   });
 

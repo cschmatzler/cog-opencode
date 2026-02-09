@@ -3,9 +3,9 @@
  * Appends Cog session state to compaction context when enabled
  */
 
-import { Config } from "../config";
-import { StateManager } from "../state";
-import { COMPACTION_CONTEXT } from "../messages";
+import { Config } from "../config.js";
+import { StateManager } from "../state.js";
+import { COMPACTION_CONTEXT } from "../messages.js";
 
 /**
  * Hook function type for compaction context transformation

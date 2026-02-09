@@ -18,6 +18,8 @@ export interface SessionState {
   lastInjectionAt: number;
   createdAt: number;
   lastToolCallAt: number;
+  lastCogLearnAt: number;
+  stalenessReminderSent: boolean;
 }
 
 /**
@@ -48,6 +50,8 @@ export class StateManager {
       lastInjectionAt: 0,
       createdAt: Date.now(),
       lastToolCallAt: 0,
+      lastCogLearnAt: 0,
+      stalenessReminderSent: false,
     };
 
     this.sessions.set(sessionID, newState);

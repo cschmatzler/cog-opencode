@@ -28,6 +28,7 @@ export const COG_TOOLS = [
   "cog_connectivity",
   "cog_list_terms",
   "cog_stats",
+  "cog_bootstrap",
 ] as const;
 
 /**
@@ -54,6 +55,16 @@ export const COG_WRITE_TOOLS = [
  * Cog tools for memory consolidation
  */
 export const COG_CONSOLIDATION_TOOLS = ["cog_list_short_term"] as const;
+
+/**
+ * Cog tools that are commonly misused to "verify" a cog_learn call
+ */
+export const COG_VERIFY_AFTER_LEARN_TOOLS = [
+  "cog_recall",
+  "cog_bulk_recall",
+  "cog_connections",
+  "cog_trace",
+] as const;
 
 /**
  * Code exploration and manipulation tools
@@ -162,6 +173,25 @@ export function isCogConsolidationTool(
   );
 }
 
+export function isCogVerifyAfterLearnTool(
+  toolName: string,
+  cfg: ClassifyConfig
+): boolean {
+  return COG_VERIFY_AFTER_LEARN_TOOLS.some((suffix) =>
+    matchesCogTool(toolName, suffix, cfg.mcpPrefix)
+  );
+}
+
+export function isCogLearnTool(
+  toolName: string,
+  cfg: ClassifyConfig
+): boolean {
+  return (
+    matchesCogTool(toolName, "cog_learn", cfg.mcpPrefix) ||
+    matchesCogTool(toolName, "cog_bulk_learn", cfg.mcpPrefix)
+  );
+}
+
 /**
  * Check if a tool is a code exploration tool
  *
@@ -176,8 +206,12 @@ export function isCodeExplorationTool(
   toolName: string,
   cfg: ClassifyConfig
 ): boolean {
-  // Check exempt list first
-  if (cfg.exemptTools.includes(toolName)) {
+  // Check exempt list first (using suffix matching for consistency)
+  if (
+    cfg.exemptTools.some(
+      (exempt) => toolName === exempt || toolName.endsWith("_" + exempt)
+    )
+  ) {
     return false;
   }
 
