@@ -2,19 +2,6 @@
 
 OpenCode plugin that programmatically enforces Cog memory system workflow rules.
 
-## Problem Statement
-
-LLM workflows have a recurring tension:
-
-- Rules in AGENTS.md can explain intent, but models can forget or drift.
-- Purely programmatic harnesses are deterministic, but they cannot supply model-level reasoning context (the "why").
-
-`cog-opencode` bridges this gap with three complementary mechanisms:
-
-1. System prompt injection for intent and rationale.
-2. Programmatic hook enforcement for deterministic state tracking and gating.
-3. Event-driven nudges for session lifecycle reminders.
-
 ## How It Works
 
 ### 1) System Prompt Injection
@@ -45,17 +32,6 @@ code tool call
   -> tool executes (if not blocked)
   -> tool.execute.after appends hints/reminders when conditions match
 ```
-
-## Installation
-
-```json
-// opencode.json
-{
-  "plugins": ["cog-opencode"]
-}
-```
-
-`cog-opencode` must be available to OpenCode as an installed dependency (local or published package).
 
 ## Configuration
 
@@ -149,35 +125,3 @@ Provides guided consolidation instructions:
 1. Run `cog_list_short_term`.
 2. Reinforce valid memories with `cog_reinforce`.
 3. Flush invalid memories with `cog_flush`.
-
-## Assumptions & Compatibility
-
-The following are treated as critical assumptions for runtime behavior. They are **UNTESTED in live server execution in this repository**, but are **validated via source code analysis** and precedent from oh-my-opencode.
-
-### 1) Throw in `tool.execute.before` surfaces as tool error to LLM
-
-- Evidence: OpenCode `Plugin.trigger` has no try/catch in `packages/opencode/src/plugin/index.ts` (commit `371e106`), so thrown hook errors propagate.
-- Evidence: oh-my-opencode uses the same throw pattern in its write-guard hook and relies on this behavior successfully.
-- Status: Validated via source code analysis.
-- If behavior differs (for example, throws crash a session instead of surfacing as tool errors), use `"enforcement": "soft"` as a safe workaround.
-- Empirical verification recommendation: intentionally trigger a blocked code tool before recall in hard/escalating mode and confirm the model receives a tool error (not a full session failure).
-
-### 2) `noReply: true` message is visible to LLM on next turn
-
-- Evidence: SDK prompt body types include `noReply`.
-- Evidence: oh-my-opencode uses `noReply` injection for todo continuation behavior successfully.
-- Status: Validated via source code analysis and oh-my-opencode precedent.
-- Empirical verification recommendation: trigger a passive idle reminder and confirm the injected reminder influences the next assistant turn context.
-
-### OpenCode Compatibility
-
-Documented and tested against OpenCode commit `371e106`.
-
-## Development
-
-```bash
-bun install
-bun run build
-bun test
-bun run dev
-```
